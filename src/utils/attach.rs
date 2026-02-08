@@ -1,20 +1,13 @@
 use std::{ffi::CString, process};
 
-use nix::{sys::ptrace::{self}, unistd::{ForkResult, Pid, execv, fork}};
+use nix::{sys::ptrace::{self}, unistd::{ForkResult, execv, fork}};
 
-pub fn attach(args: Vec<String>) -> Result<i32, String> {
+use crate::debug::process::Process;
+
+pub fn attach(args: Vec<String>) -> Result<Process, String> {
     if args.len() == 3 && args[1] == "-p" {
         //  -p target_pid
-        let pid = args[2]
-            .parse::<i32>()
-            .map_err(|_|"Invalid PID: not a valid number")?;
-        if pid < 0 {
-            return Err(String::from("Invalid PID: must be positive"))
-        }
-        ptrace::attach(Pid::from_raw(pid))
-            .map_err(|e|format!("Failed to attach: {}", e))?;
-        
-        Ok(pid)
+        Process::attach(&args[2])
     } else {
         //  Spin up a new process and attach to it
         let program_path = args[1].clone();
@@ -44,4 +37,5 @@ pub fn attach(args: Vec<String>) -> Result<i32, String> {
             }
         }
     }
+    ()
 }
